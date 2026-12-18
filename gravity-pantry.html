@@ -1,0 +1,1778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GRAVITY PANTRY — Elivaas · Igatpuri</title>
+
+  <!-- Google Fonts: Heavy Display + Friendly Rounded Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Pinned Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS & NEO-BRUTALIST CANDY PALETTE
+       ========================================================================= */
+    :root {
+      --cream: #FFF4E0;
+      --tomato: #FF4B2B;
+      --mustard: #FFC22E;
+      --mint: #3DDC97;
+      --ink: #1A1A1A;
+      --white: #FFFFFF;
+      --veg: #16A34A;
+      --nonveg: #DC2626;
+      --border: 3px solid var(--ink);
+      --shadow: 5px 5px 0 var(--ink);
+      --shadow-sm: 3px 3px 0 var(--ink);
+      --font-display: "Bagel Fat One", "Rubik", Impact, system-ui, sans-serif;
+      --font-body: "Nunito", system-ui, -apple-system, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--cream);
+      background-image:
+        radial-gradient(var(--ink) 1.2px, transparent 1.2px);
+      background-size: 26px 26px;
+      color: var(--ink);
+      font-family: var(--font-body);
+      user-select: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--tomato);
+      outline-offset: 2px;
+    }
+
+    /* =========================================================================
+       2. THREE.JS HERO BACKDROP & KINETIC MARQUEE HEADER
+       ========================================================================= */
+    #hero-3d-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.45;
+    }
+
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      pointer-events: none;
+    }
+
+    .marquee-strip {
+      background: var(--ink);
+      color: var(--mustard);
+      border-bottom: var(--border);
+      overflow: hidden;
+      white-space: nowrap;
+      padding: 6px 0;
+      font-weight: 900;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      pointer-events: auto;
+    }
+
+    .marquee-track {
+      display: inline-block;
+      animation: marqueeScroll 24s linear infinite;
+    }
+
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    .hud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      pointer-events: none;
+    }
+
+    .hud-row > * {
+      pointer-events: auto;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--mustard);
+      border: var(--border);
+      box-shadow: var(--shadow-sm);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-family: var(--font-display);
+      font-size: 16px;
+      letter-spacing: 0.03em;
+      color: var(--ink);
+    }
+
+    .hud-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .neo-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 42px;
+      padding: 0 14px;
+      border: var(--border);
+      border-radius: 999px;
+      background: var(--white);
+      color: var(--ink);
+      font-weight: 900;
+      font-size: 13px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+    }
+
+    .neo-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    .neo-btn.active {
+      background: var(--mint);
+    }
+
+    .neo-btn.tomato {
+      background: var(--tomato);
+      color: var(--white);
+    }
+
+    /* =========================================================================
+       3. PHYSICS STAGE & LETTER BODIES (INTRO)
+       ========================================================================= */
+    #physics-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .intro-letter {
+      position: absolute;
+      top: 0;
+      left: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: clamp(32px, 6.5vw, 62px);
+      line-height: 1;
+      border: var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      cursor: grab;
+      will-change: transform;
+      z-index: 15;
+    }
+
+    .intro-letter:active {
+      cursor: grabbing;
+    }
+
+    .intro-sub {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      background: var(--white);
+      border: var(--border);
+      box-shadow: var(--shadow-sm);
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-weight: 800;
+      font-size: 13px;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    /* =========================================================================
+       4. HUB: THREE GIANT GOOEY JELLY BUTTONS
+       ========================================================================= */
+    #hub-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 90px 18px 40px;
+      gap: 20px;
+    }
+
+    #hub-screen.visible {
+      display: flex;
+    }
+
+    .hub-heading {
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    .hub-heading h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(30px, 5.5vw, 54px);
+      line-height: 1.05;
+      text-shadow: 3px 3px 0 var(--mustard);
+    }
+
+    .hub-heading p {
+      margin: 6px 0 0;
+      font-weight: 800;
+      font-size: 14px;
+      background: var(--white);
+      display: inline-block;
+      padding: 4px 12px;
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+    }
+
+    .jelly-stage {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      max-width: 960px;
+      filter: url(#goo-filter);
+      padding: 18px;
+    }
+
+    .jelly-btn {
+      position: relative;
+      width: min(260px, 82vw);
+      min-height: 140px;
+      padding: 20px 18px;
+      border: var(--border);
+      border-radius: 42px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 6px;
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+      animation: jellyIdle 3.2s ease-in-out infinite;
+    }
+
+    .jelly-btn:nth-child(2) { animation-delay: -1.1s; }
+    .jelly-btn:nth-child(3) { animation-delay: -2.2s; }
+
+    @keyframes jellyIdle {
+      0%, 100% { border-radius: 42px 36px 44px 38px; transform: scale(1, 1); }
+      50% { border-radius: 36px 44px 38px 42px; transform: scale(1.03, 0.97); }
+    }
+
+    .jelly-btn:hover {
+      transform: scale(1.06, 0.95);
+    }
+
+    .jelly-btn:active {
+      transform: scale(1.14, 0.84);
+    }
+
+    .jelly-btn.bf { background: var(--mustard); }
+    .jelly-btn.ld { background: var(--tomato); color: var(--white); }
+    .jelly-btn.ds { background: var(--mint); }
+
+    .jelly-title {
+      font-family: var(--font-display);
+      font-size: 26px;
+      line-height: 1.1;
+    }
+
+    .jelly-meta {
+      font-size: 12.5px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--ink);
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 2px solid var(--ink);
+    }
+
+    .hub-note {
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--white);
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+      padding: 6px 14px;
+      text-align: center;
+      max-width: 560px;
+    }
+
+    /* =========================================================================
+       5. SECTION VIEW: FILTER CHIPS, PHYSICS CARDS & 3D FLIP
+       ========================================================================= */
+    #section-hud {
+      position: fixed;
+      top: 94px;
+      left: 0;
+      right: 0;
+      z-index: 35;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 0 12px;
+      pointer-events: none;
+    }
+
+    #section-hud.visible {
+      display: flex;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      max-width: 960px;
+      pointer-events: auto;
+    }
+
+    .chip {
+      min-height: 36px;
+      padding: 0 12px;
+      border: 2.5px solid var(--ink);
+      border-radius: 999px;
+      background: var(--white);
+      color: var(--ink);
+      font-weight: 900;
+      font-size: 12px;
+      box-shadow: 2px 2px 0 var(--ink);
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    .chip.active {
+      background: var(--mustard);
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    .chip.veg.active { background: var(--mint); }
+    .chip.nonveg.active { background: var(--tomato); color: var(--white); }
+
+    /* Physics Sticker Dish Card */
+    .dish-body {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 156px;
+      height: 184px;
+      perspective: 900px;
+      cursor: grab;
+      will-change: transform;
+      z-index: 18;
+    }
+
+    .dish-body:active {
+      cursor: grabbing;
+    }
+
+    .dish-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .dish-body.flipped .dish-inner {
+      transform: rotateY(180deg);
+    }
+
+    .dish-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border: var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px;
+      background: var(--white);
+    }
+
+    /* Specular holographic sheen */
+    .dish-face::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(
+        circle at var(--mx, 50%) var(--my, 50%),
+        rgba(255, 255, 255, 0.55) 0%,
+        rgba(255, 194, 46, 0.14) 35%,
+        transparent 70%
+      );
+      opacity: 0.7;
+    }
+
+    .dish-front.veg-card { background: #FFFDF7; }
+    .dish-front.nonveg-card { background: #FFF3F0; }
+
+    .dish-back {
+      transform: rotateY(180deg);
+      background: var(--mustard);
+      padding: 10px;
+      gap: 6px;
+    }
+
+    .dish-art {
+      width: 100%;
+      height: 82px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--cream);
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+    }
+
+    .dish-art svg {
+      width: 72px;
+      height: 72px;
+    }
+
+    .dish-card-title {
+      font-weight: 900;
+      font-size: 13px;
+      line-height: 1.15;
+      text-align: center;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .dish-badge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 900;
+    }
+
+    .diet-stamp {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 6px;
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      background: var(--white);
+      text-transform: uppercase;
+    }
+
+    .diet-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .diet-dot.V { background: var(--veg); }
+    .diet-dot.N { background: var(--nonveg); }
+
+    .dish-back-desc {
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.25;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .variant-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+    }
+
+    .variant-mini {
+      font-size: 9.5px;
+      font-weight: 900;
+      padding: 2px 5px;
+      border: 1.5px solid var(--ink);
+      border-radius: 6px;
+      background: var(--white);
+    }
+
+    .variant-mini.active {
+      background: var(--ink);
+      color: var(--mustard);
+    }
+
+    .add-plate-btn {
+      width: 100%;
+      min-height: 32px;
+      border: 2.5px solid var(--ink);
+      border-radius: 10px;
+      background: var(--mint);
+      color: var(--ink);
+      font-weight: 900;
+      font-size: 11.5px;
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    .add-plate-btn:active {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    /* =========================================================================
+       6. BOTTOM PLATE BAR & MICRO-COPY TOAST
+       ========================================================================= */
+    #plate-dock {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: var(--white);
+      border: var(--border);
+      box-shadow: var(--shadow);
+      border-radius: 999px;
+      padding: 8px 14px;
+      max-width: 95vw;
+    }
+
+    #plate-dock.visible {
+      display: flex;
+    }
+
+    .plate-visual {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px;
+      background: var(--cream);
+      border: 2.5px solid var(--ink);
+      border-radius: 999px;
+    }
+
+    .plate-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 28px;
+      padding: 0 7px;
+      border-radius: 999px;
+      background: var(--tomato);
+      color: var(--white);
+      border: 2px solid var(--ink);
+      font-weight: 900;
+      font-size: 13px;
+    }
+
+    .plate-label {
+      font-weight: 900;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .micro-toast {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.8);
+      z-index: 60;
+      background: var(--ink);
+      color: var(--mustard);
+      border: var(--border);
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-weight: 900;
+      font-size: 14px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* =========================================================================
+       7. FINALE: SWINGING RECEIPT TICKET ON A ROPE
+       ========================================================================= */
+    #finale-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(26, 26, 26, 0.55);
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 20px 14px;
+      overflow-y: auto;
+    }
+
+    #finale-overlay.visible {
+      display: flex;
+    }
+
+    .rope-rig {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform-origin: top center;
+      margin-top: -10px;
+    }
+
+    .rope-line {
+      width: 6px;
+      height: 46px;
+      background: repeating-linear-gradient(
+        45deg,
+        var(--mustard),
+        var(--mustard) 6px,
+        var(--ink) 6px,
+        var(--ink) 12px
+      );
+      border-left: 2px solid var(--ink);
+      border-right: 2px solid var(--ink);
+    }
+
+    .receipt-ticket {
+      position: relative;
+      width: min(390px, 92vw);
+      background: var(--white);
+      border: var(--border);
+      box-shadow: 8px 8px 0 var(--ink);
+      padding: 20px 18px 26px;
+      border-radius: 12px 12px 0 0;
+    }
+
+    /* Torn zigzag bottom edge */
+    .receipt-ticket::after {
+      content: "";
+      position: absolute;
+      left: -3px;
+      right: -3px;
+      bottom: -14px;
+      height: 14px;
+      background:
+        linear-gradient(135deg, var(--white) 50%, transparent 50%) 0 0,
+        linear-gradient(225deg, var(--white) 50%, transparent 50%) 0 0;
+      background-size: 16px 14px;
+      background-repeat: repeat-x;
+      filter: drop-shadow(0 3px 0 var(--ink));
+    }
+
+    .receipt-head {
+      text-align: center;
+      border-bottom: 3px dashed var(--ink);
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+    }
+
+    .receipt-head h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 28px;
+    }
+
+    .receipt-items {
+      list-style: none;
+      margin: 0 0 14px;
+      padding: 0;
+      max-height: 230px;
+      overflow-y: auto;
+    }
+
+    .receipt-items li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1.5px dashed #d4c8b4;
+      font-weight: 800;
+      font-size: 13.5px;
+    }
+
+    .barcode {
+      height: 36px;
+      margin: 12px 0 8px;
+      background: repeating-linear-gradient(
+        90deg,
+        var(--ink) 0 3px,
+        transparent 3px 6px,
+        var(--ink) 6px 7px,
+        transparent 7px 11px,
+        var(--ink) 11px 15px,
+        transparent 15px 18px
+      );
+    }
+
+    .receipt-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    /* =========================================================================
+       8. SPRINGY CURSOR FOLLOWER & REDUCED MOTION FALLBACK
+       ========================================================================= */
+    .blob-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(255, 75, 43, 0.35);
+      border: 2px solid var(--ink);
+      pointer-events: none;
+      z-index: 90;
+      transform: translate(-50%, -50%);
+      display: none;
+    }
+
+    @media (pointer: fine) {
+      .blob-cursor { display: block; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .marquee-track, .jelly-btn { animation: none !important; }
+      .blob-cursor { display: none !important; }
+      #hero-3d-canvas { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Gooey SVG Filter for Hub Jelly Buttons -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <filter id="goo-filter">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="8" result="blur" />
+        <feColorMatrix in="blur" mode="matrix"
+          values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="goo" />
+        <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- Three.js Procedural Hero Trio -->
+  <canvas id="hero-3d-canvas" aria-hidden="true"></canvas>
+
+  <!-- Springy Blob Cursor -->
+  <div id="blob-cursor" class="blob-cursor" aria-hidden="true"></div>
+
+  <!-- Top Kinetic Marquee & HUD -->
+  <header class="topbar">
+    <div class="marquee-strip" aria-hidden="true">
+      <div class="marquee-track">
+        ELIVAAS · IGATPURI · SOULFUL FLAVOURS &amp; EVERYDAY CLASSICS · EVERY MEAL FEELS LIKE HOME · FROM CHAI TO DESSERT · FRESHLY PREPARED. NO SHORTCUTS. ·&nbsp;
+        ELIVAAS · IGATPURI · SOULFUL FLAVOURS &amp; EVERYDAY CLASSICS · EVERY MEAL FEELS LIKE HOME · FROM CHAI TO DESSERT · FRESHLY PREPARED. NO SHORTCUTS. ·&nbsp;
+      </div>
+    </div>
+    <div class="hud-row">
+      <div class="brand-pill" id="home-btn" role="button" tabindex="0" title="Back to Hub">
+        <span>🍛</span>
+        <span>ELIVAAS · GRAVITY PANTRY</span>
+      </div>
+      <div class="hud-controls">
+        <button type="button" id="shake-btn" class="neo-btn" hidden>🫨 Shake!</button>
+        <button type="button" id="back-hub-btn" class="neo-btn" hidden>⬅️ Hub</button>
+        <button type="button" id="sound-toggle" class="neo-btn active" aria-pressed="true">🔊 Sound: ON</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Physics Stage (Intro Letters + Section Cards + Confetti) -->
+  <div id="physics-stage"></div>
+  <div id="intro-sub" class="intro-sub">Poke, flick &amp; throw the letters! Hub drops in a moment...</div>
+
+  <!-- Hub: 3 Giant Jelly Buttons -->
+  <main id="hub-screen" aria-label="Choose a meal section">
+    <div class="hub-heading">
+      <h1>PICK YOUR CRAVING!</h1>
+      <p>50+ Everyday dishes &amp; regional favourites · Toss, flip &amp; plate</p>
+    </div>
+    <div class="jelly-stage">
+      <button type="button" class="jelly-btn bf magnetic" data-section="breakfast">
+        <span class="jelly-title">Wholesome<br/>Breakfasts</span>
+        <span class="jelly-meta">Choose 2 Items · 14 Dishes</span>
+      </button>
+      <button type="button" class="jelly-btn ld magnetic" data-section="lunchDinner">
+        <span class="jelly-title">Lunch &amp;<br/>Dinner</span>
+        <span class="jelly-meta">Free Pick · 29 Dishes</span>
+      </button>
+      <button type="button" class="jelly-btn ds magnetic" data-section="dessertsSnacks">
+        <span class="jelly-title">Desserts &amp;<br/>Snacks</span>
+        <span class="jelly-meta">Salads, Papad &amp; Sweets</span>
+      </button>
+    </div>
+    <div class="hub-note">
+      <strong>Note:</strong> Some food items may contain traces of nuts, dairy, or gluten. Please ask your server for details.
+    </div>
+  </main>
+
+  <!-- Section View Filter Chips -->
+  <div id="section-hud">
+    <div class="filter-bar" id="diet-filters">
+      <button type="button" class="chip active" data-diet="ALL">All</button>
+      <button type="button" class="chip veg" data-diet="V">🟢 Veg</button>
+      <button type="button" class="chip nonveg" data-diet="N">🔴 Non-Veg</button>
+      <button type="button" class="chip" id="batch-btn" hidden>🍽️ Next Batch</button>
+    </div>
+    <div class="filter-bar" id="cat-filters"></div>
+  </div>
+
+  <!-- Bottom Plate Dock -->
+  <div id="plate-dock">
+    <div class="plate-visual" id="plate-visual">
+      <span>🍽️</span>
+      <span class="plate-label" id="plate-label">My Plate</span>
+      <span class="plate-badge" id="plate-badge">0</span>
+    </div>
+    <button type="button" id="done-btn" class="neo-btn tomato magnetic">Done ✅</button>
+  </div>
+
+  <!-- Playful Micro-Copy Toast -->
+  <div id="micro-toast" class="micro-toast" role="status" aria-live="polite"></div>
+
+  <!-- Finale: Swinging Receipt Ticket -->
+  <div id="finale-overlay" aria-modal="true" role="dialog" aria-label="Your Meal Ticket">
+    <div class="rope-rig" id="rope-rig">
+      <div class="rope-line"></div>
+      <div class="receipt-ticket">
+        <div class="receipt-head">
+          <p style="margin:0;font-size:11px;font-weight:900;letter-spacing:0.15em;">ELIVAAS · IGATPURI</p>
+          <h2>KITCHEN TICKET</h2>
+          <p id="ticket-rule" style="margin:4px 0 0;font-size:12px;font-weight:800;"></p>
+        </div>
+        <ul class="receipt-items" id="receipt-items"></ul>
+        <p style="margin:0;font-size:11px;font-weight:800;line-height:1.35;">
+          <strong>Note:</strong> Some food items may contain traces of nuts, dairy, or gluten. Please ask your server for details.
+        </p>
+        <div class="barcode" aria-hidden="true"></div>
+        <p style="margin:0;text-align:center;font-size:11px;font-weight:900;letter-spacing:0.1em;">
+          FRESHLY PREPARED · NO SHORTCUTS
+        </p>
+        <div class="receipt-actions">
+          <button type="button" id="copy-ticket-btn" class="neo-btn active" style="flex:1">📋 Copy Order</button>
+          <button type="button" id="close-finale-btn" class="neo-btn tomato" style="flex:1">🔄 Play Again</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       TUNABLE CONSTANTS (GRAVITY PANTRY)
+       ========================================================================= */
+    const CONFIG = {
+      GRAVITY_Y: 1.05,            // Matter.js vertical gravity (0.6 = floaty, 1.4 = snappy)
+      RESTITUTION: 0.62,          // Bounciness of cards & letters (0..1)
+      FRICTION_AIR: 0.018,        // Air drag so cards settle smoothly
+      SQUASH_STRENGTH: 0.022,     // Velocity-to-squash-and-stretch multiplier
+      MAX_CARDS_PER_DROP: 16,     // Capped simultaneous physics card bodies for 60fps
+      INTRO_HOLD_MS: 2000,        // Time letters pile before springing into Hub
+      CARD_W: 156,                // Physics card width (px)
+      CARD_H: 184                 // Physics card height (px)
+    };
+
+    const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    /* =========================================================================
+       1. COMPLETE MENU DATA (ALL DISHES FROM PDF, ZERO SKIPPED)
+       ========================================================================= */
+    const MENU_ITEMS = [
+      // BREAKFAST — Indian Hot (9)
+      { id: "bf-paratha", section: "breakfast", cat: "Indian Hot", name: "Paratha (Aloo/Gobi/Paneer/Mix)", diet: "V", art: "roti", desc: "Stuffed paratha with filling.", options: ["Aloo", "Gobi", "Paneer", "Mix"] },
+      { id: "bf-poha", section: "breakfast", cat: "Indian Hot", name: "Poha", diet: "V", art: "rice", desc: "Flattened rice made with onions, spices, herbs, lemon juice & peanuts." },
+      { id: "bf-upma", section: "breakfast", cat: "Indian Hot", name: "Upma", diet: "V", art: "rice", desc: "Savoury semolina porridge tempered with spices and vegetables." },
+      { id: "bf-puri-bhaji", section: "breakfast", cat: "Indian Hot", name: "Puri Bhaji", diet: "V", art: "puri", desc: "Deep fried puffed whole wheat bread served with spiced potato curry." },
+      { id: "bf-idli-sambhar", section: "breakfast", cat: "Indian Hot", name: "Idli Sambhar", diet: "V", art: "idli", desc: "Steamed rice cakes served with chutney & sambar." },
+      { id: "bf-chole-bhature", section: "breakfast", cat: "Indian Hot", name: "Chole Bhature", diet: "V", art: "puri", desc: "Deep fried puffed all purpose flour (maida) bread served with chickpea curry." },
+      { id: "bf-masala-vermicelli", section: "breakfast", cat: "Indian Hot", name: "Masala Vermicelli", diet: "V", art: "rice", desc: "Spiced vermicelli with veggies." },
+      { id: "bf-masala-uttapam", section: "breakfast", cat: "Indian Hot", name: "Masala Uttapam", diet: "V", art: "idli", desc: "Thick rice pancake topped with spiced veggies." },
+      { id: "bf-misal-pao", section: "breakfast", cat: "Indian Hot", name: "Misal Pao", diet: "V", art: "curry", desc: "Spicy sprout curry served with soft pav." },
+
+      // BREAKFAST — Continental (5)
+      { id: "bf-veg-sandwich", section: "breakfast", cat: "Continental", name: "Veg Sandwich", diet: "V", art: "sandwich", desc: "Fresh vegetables layered between buttered bread slices." },
+      { id: "bf-oats-porridge", section: "breakfast", cat: "Continental", name: "Oats & Porridge", diet: "V", art: "oats", desc: "Warm, wholesome oats prepared your way." },
+      { id: "bf-eggs-to-order", section: "breakfast", cat: "Continental", name: "Eggs To Order", diet: "N", art: "egg", desc: "Sunny side up, Omelette, Boiled.", options: ["Sunny side up", "Omelette", "Boiled"] },
+      { id: "bf-pancakes", section: "breakfast", cat: "Continental", name: "Pancakes", diet: "N", art: "pancake", desc: "Soft, fluffy griddle cake served with butter and sweet drizzle." },
+      { id: "bf-akuri-toast", section: "breakfast", cat: "Continental", name: "Akuri With Toast", diet: "N", art: "egg", desc: "Creamy spiced scrambled eggs served with buttered toast." },
+
+      // LUNCH & DINNER — Veg of the Day (4)
+      { id: "ld-veg-kolhapuri", section: "lunchDinner", cat: "Veg of the Day", name: "Veg Kolhapuri", diet: "V", art: "curry", desc: "Spicy mixed vegetable curry with Kolhapuri masala." },
+      { id: "ld-mushroom-do-pyaza", section: "lunchDinner", cat: "Veg of the Day", name: "Mushroom Do Pyaza", diet: "V", art: "curry", desc: "Mushrooms with onions in gravy." },
+      { id: "ld-jeera-aloo", section: "lunchDinner", cat: "Veg of the Day", name: "Jeera Aloo", diet: "V", art: "curry", desc: "Stir-fried potatoes seasoned with cumin seeds and mild spices." },
+      { id: "ld-mix-veg", section: "lunchDinner", cat: "Veg of the Day", name: "Mix Veg", diet: "V", art: "curry", desc: "Assorted seasonal vegetables cooked in homestyle gravy." },
+
+      // LUNCH & DINNER — Paneer / Chicken (11)
+      { id: "ld-butter-paneer-masala", section: "lunchDinner", cat: "Paneer / Chicken", name: "Butter Paneer Masala", diet: "V", art: "curry", desc: "Paneer in buttery tomato gravy." },
+      { id: "ld-kadhai-paneer", section: "lunchDinner", cat: "Paneer / Chicken", name: "Kadhai Paneer", diet: "V", art: "curry", desc: "Paneer in creamy cardamom-scented onion gravy." },
+      { id: "ld-paneer-lababdar", section: "lunchDinner", cat: "Paneer / Chicken", name: "Paneer Lababdar", diet: "V", art: "curry", desc: "Paneer in creamy tomato gravy." },
+      { id: "ld-matar-paneer", section: "lunchDinner", cat: "Paneer / Chicken", name: "Matar Paneer", diet: "V", art: "curry", desc: "Cottage cheese and green peas in creamy gravy." },
+      { id: "ld-paneer-do-pyaza", section: "lunchDinner", cat: "Paneer / Chicken", name: "Paneer Do Pyaza", diet: "V", art: "curry", desc: "Paneer with double onions in spiced gravy." },
+      { id: "ld-butter-chicken", section: "lunchDinner", cat: "Paneer / Chicken", name: "Butter Chicken", diet: "N", art: "curry", desc: "Traditional Indian chicken chunks simmered in buttery rich and smooth tomato gravy." },
+      { id: "ld-chicken-curry", section: "lunchDinner", cat: "Paneer / Chicken", name: "Chicken Curry", diet: "N", art: "curry", desc: "Tender chicken cooked in home style onion tomato based gravy." },
+      { id: "ld-bhuna-chicken", section: "lunchDinner", cat: "Paneer / Chicken", name: "Bhuna Chicken", diet: "N", art: "curry", desc: "Chicken slow-cooked in rich, spiced masala." },
+      { id: "ld-kadhai-chicken", section: "lunchDinner", cat: "Paneer / Chicken", name: "Kadhai Chicken", diet: "N", art: "curry", desc: "Chicken cooked with onion and bell peppers in kadhai gravy." },
+      { id: "ld-chicken-lababdar", section: "lunchDinner", cat: "Paneer / Chicken", name: "Chicken Lababdar", diet: "N", art: "curry", desc: "In rich, creamy tomato gravy." },
+      { id: "ld-chicken-kolhapuri", section: "lunchDinner", cat: "Paneer / Chicken", name: "Chicken Kolhapuri", diet: "N", art: "curry", desc: "Maharashtrian chicken curry." },
+
+      // LUNCH & DINNER — Rice & Breads (6)
+      { id: "ld-steam-rice", section: "lunchDinner", cat: "Rice & Breads", name: "Steam Rice", diet: "V", art: "rice", desc: "Fluffy plain steamed rice." },
+      { id: "ld-jeera-rice", section: "lunchDinner", cat: "Rice & Breads", name: "Jeera Rice", diet: "V", art: "rice", desc: "Basmati rice tempered with cumin seeds." },
+      { id: "ld-veg-pulao", section: "lunchDinner", cat: "Rice & Breads", name: "Veg Pulao", diet: "V", art: "rice", desc: "Fragrant basmati rice cooked with garden vegetables." },
+      { id: "ld-tawa-chapati", section: "lunchDinner", cat: "Rice & Breads", name: "Tawa Chapati", diet: "V", art: "roti", desc: "Soft whole-wheat flatbread." },
+      { id: "ld-butter-chapati", section: "lunchDinner", cat: "Rice & Breads", name: "Butter Chapati", diet: "V", art: "roti", desc: "Soft whole-wheat flatbread with butter." },
+      { id: "ld-paratha", section: "lunchDinner", cat: "Rice & Breads", name: "Paratha", diet: "V", art: "roti", desc: "Soft whole-wheat flatbread." },
+
+      // DESSERTS & SNACKS (also included in Lunch & Dinner) — Salads (3), Papad (2), Desserts (3)
+      { id: "ds-green-salad", section: "dessertsSnacks", alsoLunch: true, cat: "Salads", name: "Farm Fresh Green Salad", diet: "V", art: "salad", desc: "Greens, fresh and refreshing." },
+      { id: "ds-kachumber-salad", section: "dessertsSnacks", alsoLunch: true, cat: "Salads", name: "Kachumber Salad", diet: "V", art: "salad", desc: "Fresh chopped veggies." },
+      { id: "ds-sprout-salad", section: "dessertsSnacks", alsoLunch: true, cat: "Salads", name: "Sprout Salad", diet: "V", art: "salad", desc: "Fresh sprouts tossed with light seasoning." },
+      { id: "ds-fry-papad", section: "dessertsSnacks", alsoLunch: true, cat: "Papad", name: "Fry Papad", diet: "V", art: "papad", desc: "Deep-fried crispy papad." },
+      { id: "ds-roasted-papad", section: "dessertsSnacks", alsoLunch: true, cat: "Papad", name: "Roasted Papad", diet: "V", art: "papad", desc: "Flame-roasted crunchy papad." },
+      { id: "ds-ice-cream", section: "dessertsSnacks", alsoLunch: true, cat: "Desserts", name: "Choice of Ice Cream", diet: "V", art: "dessert", desc: "Chilled creamy ice cream." },
+      { id: "ds-gulab-jamun", section: "dessertsSnacks", alsoLunch: true, cat: "Desserts", name: "Gulab Jamun", diet: "V", art: "dessert", desc: "Soft milk dumplings in sugar syrup." },
+      { id: "ds-dessert-day", section: "dessertsSnacks", alsoLunch: true, cat: "Desserts", name: "Dessert of the Day", diet: "V", art: "dessert", desc: "Chef's special daily sweet treat." }
+    ];
+
+    /* =========================================================================
+       2. HAND-BUILT INLINE SVG FOOD ART (GOOGLY-EYE CHARM, CHUNKY OUTLINES)
+       ========================================================================= */
+    const EYES = `
+      <circle cx="30" cy="36" r="4.5" fill="#FFF" stroke="#1A1A1A" stroke-width="2.2"/>
+      <circle cx="31" cy="36" r="2" fill="#1A1A1A"/>
+      <circle cx="44" cy="36" r="4.5" fill="#FFF" stroke="#1A1A1A" stroke-width="2.2"/>
+      <circle cx="45" cy="36" r="2" fill="#1A1A1A"/>
+      <path d="M33 44 Q37 48 41 44" fill="none" stroke="#1A1A1A" stroke-width="2.5" stroke-linecap="round"/>
+    `;
+
+    function getDishSVG(artType) {
+      const shapes = {
+        curry: `<svg viewBox="0 0 74 74"><path d="M12 34 Q37 18 62 34" fill="#FF4B2B" stroke="#1A1A1A" stroke-width="3"/><path d="M10 34 H64 C62 58 50 64 37 64 C24 64 12 58 10 34 Z" fill="#FFC22E" stroke="#1A1A1A" stroke-width="3"/><circle cx="24" cy="24" r="4" fill="#3DDC97" stroke="#1A1A1A" stroke-width="2"/>${EYES}</svg>`,
+        roti: `<svg viewBox="0 0 74 74"><ellipse cx="37" cy="48" rx="26" ry="12" fill="#E8B86D" stroke="#1A1A1A" stroke-width="3"/><ellipse cx="37" cy="40" rx="26" ry="12" fill="#F4C97A" stroke="#1A1A1A" stroke-width="3"/><ellipse cx="37" cy="32" rx="25" ry="11" fill="#FFC22E" stroke="#1A1A1A" stroke-width="3"/><rect x="31" y="24" width="12" height="8" rx="2" fill="#FFF4E0" stroke="#1A1A1A" stroke-width="2"/>${EYES}</svg>`,
+        rice: `<svg viewBox="0 0 74 74"><path d="M14 36 C16 14 58 14 60 36 Z" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="3"/><path d="M10 36 H64 C62 56 50 62 37 62 C24 62 12 56 10 36 Z" fill="#3DDC97" stroke="#1A1A1A" stroke-width="3"/>${EYES}</svg>`,
+        idli: `<svg viewBox="0 0 74 74"><ellipse cx="26" cy="42" rx="15" ry="12" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="3"/><ellipse cx="48" cy="42" rx="15" ry="12" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="3"/><circle cx="37" cy="24" r="10" fill="#FF4B2B" stroke="#1A1A1A" stroke-width="3"/>${EYES}</svg>`,
+        puri: `<svg viewBox="0 0 74 74"><circle cx="28" cy="36" r="16" fill="#FFC22E" stroke="#1A1A1A" stroke-width="3"/><circle cx="48" cy="42" r="15" fill="#F4B223" stroke="#1A1A1A" stroke-width="3"/>${EYES}</svg>`,
+        sandwich: `<svg viewBox="0 0 74 74"><polygon points="12,50 62,50 48,20 18,24" fill="#FFC22E" stroke="#1A1A1A" stroke-width="3"/><path d="M15 40 H57" stroke="#3DDC97" stroke-width="5" stroke-linecap="round"/><path d="M16 45 H58" stroke="#FF4B2B" stroke-width="4" stroke-linecap="round"/>${EYES}</svg>`,
+        oats: `<svg viewBox="0 0 74 74"><path d="M12 34 H62 C60 56 48 62 37 62 C26 62 14 56 12 34 Z" fill="#FFF4E0" stroke="#1A1A1A" stroke-width="3"/><circle cx="24" cy="30" r="5" fill="#FF4B2B" stroke="#1A1A1A" stroke-width="2"/><circle cx="50" cy="30" r="5" fill="#3DDC97" stroke="#1A1A1A" stroke-width="2"/>${EYES}</svg>`,
+        egg: `<svg viewBox="0 0 74 74"><path d="M18 42 C10 26 24 14 40 16 C58 18 64 34 56 48 C48 60 22 58 18 42 Z" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="3"/><circle cx="37" cy="37" r="13" fill="#FFC22E" stroke="#1A1A1A" stroke-width="3"/>${EYES}</svg>`,
+        pancake: `<svg viewBox="0 0 74 74"><ellipse cx="37" cy="52" rx="24" ry="9" fill="#E89E3C" stroke="#1A1A1A" stroke-width="3"/><ellipse cx="37" cy="43" rx="24" ry="9" fill="#F4B24E" stroke="#1A1A1A" stroke-width="3"/><ellipse cx="37" cy="34" rx="23" ry="9" fill="#FFC22E" stroke="#1A1A1A" stroke-width="3"/><rect x="31" y="24" width="12" height="7" fill="#FFF" stroke="#1A1A1A" stroke-width="2"/>${EYES}</svg>`,
+        salad: `<svg viewBox="0 0 74 74"><circle cx="26" cy="30" r="11" fill="#3DDC97" stroke="#1A1A1A" stroke-width="2.5"/><circle cx="48" cy="30" r="11" fill="#22C55E" stroke="#1A1A1A" stroke-width="2.5"/><path d="M12 36 H62 C60 56 48 62 37 62 C26 62 14 56 12 36 Z" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="3"/>${EYES}</svg>`,
+        papad: `<svg viewBox="0 0 74 74"><circle cx="37" cy="37" r="24" fill="#FFC22E" stroke="#1A1A1A" stroke-width="3"/><circle cx="22" cy="28" r="2" fill="#1A1A1A"/><circle cx="52" cy="30" r="2" fill="#1A1A1A"/><circle cx="26" cy="52" r="2" fill="#1A1A1A"/>${EYES}</svg>`,
+        dessert: `<svg viewBox="0 0 74 74"><circle cx="28" cy="32" r="11" fill="#A0522D" stroke="#1A1A1A" stroke-width="3"/><circle cx="46" cy="32" r="11" fill="#8B4513" stroke="#1A1A1A" stroke-width="3"/><path d="M12 38 H62 C60 58 48 62 37 62 C26 62 14 58 12 38 Z" fill="#FF4B2B" stroke="#1A1A1A" stroke-width="3"/>${EYES}</svg>`
+      };
+      return shapes[artType] || shapes.curry;
+    }
+
+    /* =========================================================================
+       3. WEBAUDIO SYNTH & HAPTICS ENGINE
+       ========================================================================= */
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function playTone(freq, duration = 0.09, type = "sine", slideTo = null) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
+        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch {}
+    }
+
+    function buzz(ms = 18) {
+      if (soundEnabled && navigator.vibrate) {
+        try { navigator.vibrate(ms); } catch {}
+      }
+    }
+
+    const SFX = {
+      boing: () => { playTone(260, 0.14, "triangle", 520); buzz(12); },
+      flip: () => { playTone(380, 0.08, "sine", 640); buzz(10); },
+      slurp: () => { playTone(320, 0.18, "sine", 880); buzz(22); },
+      nope: () => { playTone(160, 0.22, "sawtooth", 95); buzz([30, 40, 30]); },
+      fanfare: () => {
+        playTone(523, 0.12, "triangle");
+        setTimeout(() => playTone(659, 0.12, "triangle"), 90);
+        setTimeout(() => playTone(784, 0.22, "triangle"), 180);
+        buzz(35);
+      }
+    };
+
+    /* =========================================================================
+       4. THREE.JS r128 PROCEDURAL HERO TRIO (SAMOSA, GULAB JAMUN, CHAI CUP)
+       ========================================================================= */
+    (function initThreeHero() {
+      if (REDUCED_MOTION || typeof THREE === "undefined") return;
+      const canvas = document.getElementById("hero-3d-canvas");
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.z = 8;
+
+      const ambient = new THREE.AmbientLight(0xffffff, 0.85);
+      const dir = new THREE.DirectionalLight(0xfff4e0, 0.9);
+      dir.position.set(4, 6, 5);
+      scene.add(ambient, dir);
+
+      // Samosa (golden cone/tetrahedron)
+      const samosa = new THREE.Mesh(
+        new THREE.ConeGeometry(0.95, 1.35, 3),
+        new THREE.MeshToonMaterial({ color: 0xffc22e })
+      );
+      samosa.position.set(-2.6, 1.1, 0);
+
+      // Gulab Jamun trio in a mint katori ring
+      const gulabGroup = new THREE.Group();
+      const jamunMat = new THREE.MeshToonMaterial({ color: 0x8b3e1b });
+      [[-0.35, 0.1, 0], [0.35, 0.1, 0], [0, 0.4, 0.2]].forEach(([x, y, z]) => {
+        const ball = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 16), jamunMat);
+        ball.position.set(x, y, z);
+        gulabGroup.add(ball);
+      });
+      const katori = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.85, 0.55, 0.45, 16),
+        new THREE.MeshToonMaterial({ color: 0x3ddc97 })
+      );
+      katori.position.y = -0.25;
+      gulabGroup.add(katori);
+      gulabGroup.position.set(2.5, 1.0, -0.5);
+
+      // Chai Cup (terracotta kulhad)
+      const chaiGroup = new THREE.Group();
+      const cup = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.55, 0.38, 1.0, 16),
+        new THREE.MeshToonMaterial({ color: 0xff4b2b })
+      );
+      const teaTop = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.48, 0.48, 0.08, 16),
+        new THREE.MeshToonMaterial({ color: 0xd49b6a })
+      );
+      teaTop.position.y = 0.48;
+      chaiGroup.add(cup, teaTop);
+      chaiGroup.position.set(0, -1.6, -1.2);
+
+      scene.add(samosa, gulabGroup, chaiGroup);
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      function animateHero(t) {
+        requestAnimationFrame(animateHero);
+        const sec = t * 0.001;
+        samosa.rotation.y = sec * 0.6;
+        samosa.rotation.z = Math.sin(sec) * 0.2;
+        samosa.position.y = 1.1 + Math.sin(sec * 1.4) * 0.22;
+
+        gulabGroup.rotation.y = -sec * 0.5;
+        gulabGroup.position.y = 1.0 + Math.cos(sec * 1.2) * 0.2;
+
+        chaiGroup.rotation.y = sec * 0.45;
+        chaiGroup.rotation.x = 0.2;
+        chaiGroup.position.y = -1.5 + Math.sin(sec * 1.5 + 1) * 0.18;
+
+        renderer.render(scene, camera);
+      }
+      requestAnimationFrame(animateHero);
+    })();
+
+    /* =========================================================================
+       5. MATTER.JS PHYSICS ENGINE & STAGE MANAGEMENT
+       ========================================================================= */
+    const { Engine, World, Bodies, Body, Mouse, MouseConstraint, Events, Composite } = Matter;
+    const engine = Engine.create();
+    engine.gravity.y = CONFIG.GRAVITY_Y;
+
+    const stageEl = document.getElementById("physics-stage");
+    let walls = [];
+    let floorBody = null;
+    let activeBodies = []; // [{ body, el, isLetter, item }]
+    let confettiBodies = [];
+    let pointerDownPos = { x: 0, y: 0 };
+
+    function buildWalls() {
+      if (walls.length) World.remove(engine.world, walls);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const t = 80;
+      floorBody = Bodies.rectangle(w / 2, h + t / 2 - 4, w + 200, t, { isStatic: true, label: "floor" });
+      walls = [
+        floorBody,
+        Bodies.rectangle(-t / 2, h / 2, t, h * 3, { isStatic: true }),
+        Bodies.rectangle(w + t / 2, h / 2, t, h * 3, { isStatic: true })
+      ];
+      World.add(engine.world, walls);
+    }
+    buildWalls();
+    window.addEventListener("resize", buildWalls);
+
+    // Mouse / Touch Constraint for dragging & throwing
+    const mouse = Mouse.create(stageEl);
+    const mouseConstraint = MouseConstraint.create(engine, {
+      mouse,
+      constraint: { stiffness: 0.22, render: { visible: false } }
+    });
+    World.add(engine.world, mouseConstraint);
+
+    stageEl.addEventListener("pointerdown", (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    function clearPhysicsStage() {
+      activeBodies.forEach((entry) => {
+        World.remove(engine.world, entry.body);
+        entry.el.remove();
+      });
+      activeBodies = [];
+    }
+
+    // Physics Render Loop with Velocity-Based Squash & Stretch
+    (function physicsLoop() {
+      Engine.update(engine, 1000 / 60);
+      for (const entry of activeBodies) {
+        const { x, y } = entry.body.position;
+        const angle = entry.body.angle;
+        const vx = entry.body.velocity.x;
+        const vy = entry.body.velocity.y;
+        const speed = Math.min(Math.hypot(vx, vy), 18);
+        const stretch = REDUCED_MOTION ? 0 : speed * CONFIG.SQUASH_STRENGTH;
+        const sx = 1 - stretch * 0.45;
+        const sy = 1 + stretch * 0.55;
+        entry.el.style.transform =
+          `translate3d(${x - entry.w / 2}px, ${y - entry.h / 2}px, 0) rotate(${angle}rad) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+      }
+
+      for (let i = confettiBodies.length - 1; i >= 0; i--) {
+        const c = confettiBodies[i];
+        const { x, y } = c.body.position;
+        c.el.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${c.body.angle}rad)`;
+        if (y > window.innerHeight + 60) {
+          World.remove(engine.world, c.body);
+          c.el.remove();
+          confettiBodies.splice(i, 1);
+        }
+      }
+      requestAnimationFrame(physicsLoop);
+    })();
+
+    /* =========================================================================
+       6. MICRO-COPY, CURSOR FOLLOWER & MAGNETIC BUTTONS
+       ========================================================================= */
+    const MICRO_COPY = [
+      "Oooh, spicy!",
+      "Yes chef!",
+      "Carb loading, respect!",
+      "Solid choice!",
+      "Pure comfort!",
+      "Chef's kiss!"
+    ];
+
+    function showToast(text) {
+      const toast = document.getElementById("micro-toast");
+      toast.textContent = text;
+      gsap.killTweensOf(toast);
+      gsap.fromTo(
+        toast,
+        { opacity: 0, y: 12, scale: 0.8 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.28, ease: "back.out(2)" }
+      );
+      gsap.to(toast, { opacity: 0, y: -10, delay: 1.4, duration: 0.3 });
+    }
+
+    // Springy blob cursor
+    const blobCursor = document.getElementById("blob-cursor");
+    if (!REDUCED_MOTION && blobCursor) {
+      const xTo = gsap.quickTo(blobCursor, "left", { duration: 0.22, ease: "power3" });
+      const yTo = gsap.quickTo(blobCursor, "top", { duration: 0.22, ease: "power3" });
+      window.addEventListener("pointermove", (e) => {
+        xTo(e.clientX);
+        yTo(e.clientY);
+      });
+    }
+
+    // Magnetic buttons
+    document.querySelectorAll(".magnetic").forEach((btn) => {
+      btn.addEventListener("pointermove", (e) => {
+        if (REDUCED_MOTION) return;
+        const r = btn.getBoundingClientRect();
+        const dx = (e.clientX - (r.left + r.width / 2)) * 0.18;
+        const dy = (e.clientY - (r.top + r.height / 2)) * 0.18;
+        gsap.to(btn, { x: dx, y: dy, duration: 0.25, ease: "power2.out" });
+      });
+      btn.addEventListener("pointerleave", () => {
+        gsap.to(btn, { x: 0, y: 0, duration: 0.4, ease: "elastic.out(1, 0.4)" });
+      });
+    });
+
+    /* =========================================================================
+       7. APP STATE: INTRO -> HUB -> SECTION -> PLATE -> FINALE
+       ========================================================================= */
+    const state = {
+      view: "intro",
+      section: null,
+      diet: "ALL",
+      cat: "ALL",
+      batchIndex: 0,
+      plate: [], // [{ id, name, diet, variant }]
+      selectedVariants: {
+        "bf-paratha": "Aloo",
+        "bf-eggs-to-order": "Sunny side up"
+      }
+    };
+
+    const hubScreen = document.getElementById("hub-screen");
+    const sectionHud = document.getElementById("section-hud");
+    const plateDock = document.getElementById("plate-dock");
+    const introSub = document.getElementById("intro-sub");
+    const backHubBtn = document.getElementById("back-hub-btn");
+    const shakeBtn = document.getElementById("shake-btn");
+    const batchBtn = document.getElementById("batch-btn");
+
+    // Step 1: Intro Wordmark Physics Drop
+    function launchIntro() {
+      state.view = "intro";
+      clearPhysicsStage();
+      hubScreen.classList.remove("visible");
+      sectionHud.classList.remove("visible");
+      plateDock.classList.remove("visible");
+      backHubBtn.hidden = true;
+      shakeBtn.hidden = true;
+      introSub.style.display = "block";
+
+      const word = "ELIVAAS FOOD".split("");
+      const palette = ["#FF4B2B", "#FFC22E", "#3DDC97", "#FFFFFF"];
+      const size = Math.min(64, Math.max(40, Math.floor(window.innerWidth / 14)));
+      const startX = Math.max(24, (window.innerWidth - word.length * (size + 4)) / 2);
+
+      word.forEach((ch, idx) => {
+        if (ch === " ") return;
+        const el = document.createElement("div");
+        el.className = "intro-letter";
+        el.textContent = ch;
+        el.style.width = `${size}px`;
+        el.style.height = `${size}px`;
+        el.style.background = palette[idx % palette.length];
+        el.style.color = palette[idx % palette.length] === "#FF4B2B" ? "#FFF" : "#1A1A1A";
+        stageEl.appendChild(el);
+
+        const body = Bodies.rectangle(
+          startX + idx * (size + 4),
+          -80 - idx * 45,
+          size,
+          size,
+          { restitution: 0.72, frictionAir: CONFIG.FRICTION_AIR, chamfer: { radius: 12 } }
+        );
+        World.add(engine.world, body);
+        activeBodies.push({ body, el, w: size, h: size, isLetter: true });
+      });
+
+      // After 2 seconds, spring letters upward and reveal the Hub
+      setTimeout(() => {
+        if (state.view !== "intro") return;
+        activeBodies.forEach((entry, i) => {
+          Body.setVelocity(entry.body, { x: (Math.random() - 0.5) * 8, y: -18 - i * 0.8 });
+          gsap.to(entry.el, { opacity: 0, duration: 0.45, delay: 0.18 });
+        });
+        setTimeout(() => {
+          if (state.view === "intro") showHub();
+        }, 550);
+      }, CONFIG.INTRO_HOLD_MS);
+    }
+
+    // Step 2: Hub with 3 Giant Jelly Buttons
+    function showHub() {
+      state.view = "hub";
+      clearPhysicsStage();
+      introSub.style.display = "none";
+      sectionHud.classList.remove("visible");
+      plateDock.classList.remove("visible");
+      backHubBtn.hidden = true;
+      shakeBtn.hidden = true;
+
+      hubScreen.classList.add("visible");
+      gsap.fromTo(
+        ".jelly-btn",
+        { scale: 0.4, opacity: 0, y: 40 },
+        { scale: 1, opacity: 1, y: 0, stagger: 0.08, duration: 0.55, ease: "elastic.out(1, 0.55)" }
+      );
+    }
+
+    document.querySelectorAll(".jelly-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        SFX.boing();
+        const chosen = btn.dataset.section;
+        const others = [...document.querySelectorAll(".jelly-btn")].filter((b) => b !== btn);
+        // Splat the other two off screen
+        gsap.to(others, {
+          scaleX: 1.5,
+          scaleY: 0.3,
+          y: window.innerHeight,
+          opacity: 0,
+          duration: 0.35,
+          ease: "power2.in"
+        });
+        gsap.to(btn, {
+          scale: 1.15,
+          duration: 0.22,
+          yoyo: true,
+          repeat: 1,
+          onComplete: () => openSection(chosen)
+        });
+      });
+    });
+
+    // Step 3: Section View (Drop Physics Cards)
+    function getSectionItems(sectionKey) {
+      if (sectionKey === "lunchDinner") {
+        return MENU_ITEMS.filter((i) => i.section === "lunchDinner" || i.alsoLunch);
+      }
+      return MENU_ITEMS.filter((i) => i.section === sectionKey);
+    }
+
+    function openSection(sectionKey) {
+      state.view = "section";
+      state.section = sectionKey;
+      state.diet = "ALL";
+      state.cat = "ALL";
+      state.batchIndex = 0;
+
+      hubScreen.classList.remove("visible");
+      sectionHud.classList.add("visible");
+      plateDock.classList.add("visible");
+      backHubBtn.hidden = false;
+      shakeBtn.hidden = false;
+
+      buildCategoryChips();
+      updateDietChipsUI();
+      dropSectionCards();
+      updatePlateUI();
+    }
+
+    function buildCategoryChips() {
+      const catBar = document.getElementById("cat-filters");
+      const items = getSectionItems(state.section);
+      const cats = ["ALL", ...new Set(items.map((i) => i.cat))];
+      catBar.innerHTML = cats
+        .map((c) => `<button type="button" class="chip ${c === state.cat ? "active" : ""}" data-cat="${c}">${c === "ALL" ? "All Categories" : c}</button>`)
+        .join("");
+    }
+
+    function updateDietChipsUI() {
+      document.querySelectorAll("#diet-filters .chip[data-diet]").forEach((c) => {
+        c.classList.toggle("active", c.dataset.diet === state.diet);
+      });
+    }
+
+    function dropSectionCards() {
+      clearPhysicsStage();
+      const allInSection = getSectionItems(state.section);
+      const matching = allInSection.filter(
+        (i) => (state.diet === "ALL" || i.diet === state.diet) && (state.cat === "ALL" || i.cat === state.cat)
+      );
+
+      // Cap physics body count per drop for 60fps
+      const totalBatches = Math.max(1, Math.ceil(matching.length / CONFIG.MAX_CARDS_PER_DROP));
+      if (state.batchIndex >= totalBatches) state.batchIndex = 0;
+      const start = state.batchIndex * CONFIG.MAX_CARDS_PER_DROP;
+      const batch = matching.slice(start, start + CONFIG.MAX_CARDS_PER_DROP);
+
+      batchBtn.hidden = totalBatches <= 1;
+      batchBtn.textContent = `🍽️ Batch ${state.batchIndex + 1}/${totalBatches} (Next)`;
+
+      const cols = Math.max(2, Math.floor((window.innerWidth - 40) / (CONFIG.CARD_W + 12)));
+
+      batch.forEach((item, idx) => {
+        const el = document.createElement("div");
+        el.className = "dish-body";
+        const variantHtml = item.options
+          ? `<div class="variant-pills">${item.options
+              .map(
+                (o) =>
+                  `<button type="button" class="variant-mini ${
+                    (state.selectedVariants[item.id] || item.options[0]) === o ? "active" : ""
+                  }" data-opt="${o}">${o}</button>`
+              )
+              .join("")}</div>`
+          : "";
+
+        el.innerHTML = `
+          <div class="dish-inner">
+            <div class="dish-face dish-front ${item.diet === "V" ? "veg-card" : "nonveg-card"}">
+              <div class="dish-badge-row">
+                <span class="diet-stamp"><span class="diet-dot ${item.diet}"></span>${item.diet === "V" ? "VEG" : "NON-VEG"}</span>
+                <span>TAP TO FLIP</span>
+              </div>
+              <div class="dish-art">${getDishSVG(item.art)}</div>
+              <div class="dish-card-title">${item.name}</div>
+            </div>
+            <div class="dish-face dish-back">
+              <div class="dish-badge-row">
+                <span class="diet-stamp"><span class="diet-dot ${item.diet}"></span>${item.diet === "V" ? "VEG" : "NON-VEG"}</span>
+                <span style="font-size:10px">${item.cat}</span>
+              </div>
+              <div class="dish-back-desc">${item.desc}</div>
+              ${variantHtml}
+              <button type="button" class="add-plate-btn">+ Add to my plate</button>
+            </div>
+          </div>
+        `;
+        stageEl.appendChild(el);
+
+        // 3D tilt & moving specular gradient
+        el.addEventListener("pointermove", (e) => {
+          if (REDUCED_MOTION) return;
+          const r = el.getBoundingClientRect();
+          const mx = ((e.clientX - r.left) / r.width) * 100;
+          const my = ((e.clientY - r.top) / r.height) * 100;
+          el.querySelectorAll(".dish-face").forEach((f) => {
+            f.style.setProperty("--mx", `${mx}%`);
+            f.style.setProperty("--my", `${my}%`);
+          });
+        });
+
+        // Tap vs Drag detection -> 3D flip with overshoot
+        el.addEventListener("pointerup", (e) => {
+          const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+          if (dist > 9) return;
+          if (e.target.closest(".add-plate-btn")) {
+            e.stopPropagation();
+            addToPlate(item, el);
+            return;
+          }
+          if (e.target.closest(".variant-mini")) {
+            e.stopPropagation();
+            const opt = e.target.dataset.opt;
+            state.selectedVariants[item.id] = opt;
+            el.querySelectorAll(".variant-mini").forEach((b) => b.classList.toggle("active", b.dataset.opt === opt));
+            SFX.boing();
+            return;
+          }
+          el.classList.toggle("flipped");
+          SFX.flip();
+        });
+
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        const x = 90 + col * (CONFIG.CARD_W + 10) + (Math.random() - 0.5) * 16;
+        const y = -120 - row * 190 - Math.random() * 60;
+
+        const body = Bodies.rectangle(
+          Math.min(x, window.innerWidth - 90),
+          y,
+          CONFIG.CARD_W,
+          CONFIG.CARD_H,
+          {
+            restitution: CONFIG.RESTITUTION,
+            frictionAir: CONFIG.FRICTION_AIR,
+            chamfer: { radius: 14 }
+          }
+        );
+        World.add(engine.world, body);
+        activeBodies.push({ body, el, w: CONFIG.CARD_W, h: CONFIG.CARD_H, item });
+      });
+    }
+
+    // Filter chips: non-matching cards fall through floor, matches bounce up!
+    function applyLiveFilter() {
+      const hasAnyMatch = activeBodies.some(
+        (e) =>
+          (state.diet === "ALL" || e.item.diet === state.diet) &&
+          (state.cat === "ALL" || e.item.cat === state.cat)
+      );
+
+      if (!hasAnyMatch || activeBodies.length === 0) {
+        state.batchIndex = 0;
+        dropSectionCards();
+        return;
+      }
+
+      activeBodies.forEach((entry) => {
+        const match =
+          (state.diet === "ALL" || entry.item.diet === state.diet) &&
+          (state.cat === "ALL" || entry.item.cat === state.cat);
+
+        if (match) {
+          entry.body.collisionFilter.mask = 0xffffffff;
+          Body.setVelocity(entry.body, { x: (Math.random() - 0.5) * 4, y: -11 });
+          gsap.to(entry.el, { opacity: 1, duration: 0.2 });
+        } else {
+          // Fall through the floor!
+          entry.body.collisionFilter.mask = 0x0000;
+          Body.setVelocity(entry.body, { x: (Math.random() - 0.5) * 3, y: 8 });
+          gsap.to(entry.el, { opacity: 0.25, duration: 0.3 });
+        }
+      });
+    }
+
+    document.getElementById("diet-filters").addEventListener("click", (e) => {
+      const chip = e.target.closest(".chip[data-diet]");
+      if (chip) {
+        state.diet = chip.dataset.diet;
+        updateDietChipsUI();
+        SFX.boing();
+        applyLiveFilter();
+      }
+      if (e.target.id === "batch-btn") {
+        state.batchIndex += 1;
+        SFX.boing();
+        dropSectionCards();
+      }
+    });
+
+    document.getElementById("cat-filters").addEventListener("click", (e) => {
+      const chip = e.target.closest(".chip[data-cat]");
+      if (!chip) return;
+      state.cat = chip.dataset.cat;
+      document.querySelectorAll("#cat-filters .chip").forEach((c) => c.classList.toggle("active", c === chip));
+      state.batchIndex = 0;
+      SFX.boing();
+      dropSectionCards();
+    });
+
+    // Scatter on Shake (DeviceMotion + Desktop Shake Button)
+    function scatterCards() {
+      SFX.boing();
+      activeBodies.forEach((entry) => {
+        Body.setVelocity(entry.body, {
+          x: (Math.random() - 0.5) * 26,
+          y: -14 - Math.random() * 12
+        });
+        Body.setAngularVelocity(entry.body, (Math.random() - 0.5) * 0.25);
+      });
+      showToast("Whoosh! Shake it up!");
+    }
+    shakeBtn.addEventListener("click", scatterCards);
+
+    let lastShake = 0;
+    window.addEventListener("devicemotion", (e) => {
+      const acc = e.accelerationIncludingGravity;
+      if (!acc) return;
+      const total = Math.abs(acc.x) + Math.abs(acc.y) + Math.abs(acc.z);
+      if (total > 34 && Date.now() - lastShake > 900 && state.view === "section") {
+        lastShake = Date.now();
+        scatterCards();
+      }
+    });
+
+    // Step 4: Add to Plate + Breakfast 2-Item Rule Enforcement
+    function addToPlate(item, cardEl) {
+      const variant = item.options ? state.selectedVariants[item.id] || item.options[0] : null;
+      const plateEl = document.getElementById("plate-visual");
+
+      // Shoot a mini clone into the plate
+      const r = cardEl.getBoundingClientRect();
+      const pr = plateEl.getBoundingClientRect();
+      const flyer = document.createElement("div");
+      flyer.textContent = "🍛";
+      flyer.style.cssText = `position:fixed;left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;font-size:28px;z-index:80;pointer-events:none;`;
+      document.body.appendChild(flyer);
+
+      gsap.to(flyer, {
+        left: pr.left + pr.width / 2,
+        top: pr.top,
+        scale: 0.4,
+        duration: 0.38,
+        ease: "power2.in",
+        onComplete: () => flyer.remove()
+      });
+
+      // Enforce Breakfast 2-item rule
+      const breakfastCount = state.plate.filter((p) => p.section === "breakfast").length;
+      if (item.section === "breakfast" && breakfastCount >= 2) {
+        const oldestIdx = state.plate.findIndex((p) => p.section === "breakfast");
+        const ejected = state.plate.splice(oldestIdx, 1)[0];
+        SFX.nope();
+        gsap.fromTo(
+          plateEl,
+          { x: -12 },
+          { x: 12, duration: 0.06, repeat: 5, yoyo: true, clearProps: "x" }
+        );
+        showToast(`Nope! Max 2 for breakfast — swapped out ${ejected.name.split(" ")[0]}!`);
+      } else {
+        SFX.slurp();
+        showToast(MICRO_COPY[Math.floor(Math.random() * MICRO_COPY.length)]);
+      }
+
+      state.plate.push({ id: item.id, section: item.section, name: item.name, diet: item.diet, variant });
+      updatePlateUI();
+
+      // Wobble plate & pop badge
+      gsap.fromTo(plateEl, { scale: 1.18, rotation: -4 }, { scale: 1, rotation: 0, duration: 0.45, ease: "elastic.out(1, 0.4)" });
+      gsap.fromTo("#plate-badge", { scale: 1.6 }, { scale: 1, duration: 0.35, ease: "back.out(2)" });
+    }
+
+    function updatePlateUI() {
+      const badge = document.getElementById("plate-badge");
+      const label = document.getElementById("plate-label");
+      badge.textContent = state.plate.length;
+      if (state.section === "breakfast") {
+        const bfCount = state.plate.filter((p) => p.section === "breakfast").length;
+        label.textContent = `Breakfast (${bfCount}/2)`;
+      } else {
+        label.textContent = "My Plate";
+      }
+    }
+
+    // Step 5: Finale — Spice/Food Confetti + Swinging Receipt Ticket
+    function spawnConfetti() {
+      if (REDUCED_MOTION) return;
+      const emojis = ["🌶️", "🍛", "🫓", "🍚", "🍮", "☕", "✨", "🌿", "🍋"];
+      for (let i = 0; i < 36; i++) {
+        const el = document.createElement("div");
+        el.textContent = emojis[i % emojis.length];
+        el.style.cssText = "position:fixed;top:0;left:0;font-size:26px;z-index:75;pointer-events:none;";
+        document.body.appendChild(el);
+        const body = Bodies.circle(Math.random() * window.innerWidth, -40 - Math.random() * 200, 14, {
+          restitution: 0.7,
+          frictionAir: 0.02
+        });
+        Body.setVelocity(body, { x: (Math.random() - 0.5) * 8, y: 2 + Math.random() * 5 });
+        World.add(engine.world, body);
+        confettiBodies.push({ body, el });
+      }
+    }
+
+    document.getElementById("done-btn").addEventListener("click", () => {
+      SFX.fanfare();
+      spawnConfetti();
+
+      const listEl = document.getElementById("receipt-items");
+      if (state.plate.length === 0) {
+        listEl.innerHTML = `<li style="justify-content:center;color:#666">Your plate is empty — add some tasty dishes!</li>`;
+      } else {
+        listEl.innerHTML = state.plate
+          .map(
+            (p) =>
+              `<li><span>${p.diet === "V" ? "🟢" : "🔴"} ${p.name}${p.variant ? ` (${p.variant})` : ""}</span><span>1x</span></li>`
+          )
+          .join("");
+      }
+
+      const bfCount = state.plate.filter((p) => p.section === "breakfast").length;
+      document.getElementById("ticket-rule").textContent =
+        bfCount > 0 ? `Breakfast Picks: ${bfCount}/2 · Total Items: ${state.plate.length}` : `Total Items: ${state.plate.length}`;
+
+      const overlay = document.getElementById("finale-overlay");
+      overlay.classList.add("visible");
+
+      // Drop & swing receipt on rope
+      const rig = document.getElementById("rope-rig");
+      gsap.fromTo(
+        rig,
+        { y: -420, rotation: -12 },
+        { y: 0, rotation: 0, duration: 1.1, ease: "elastic.out(1, 0.45)" }
+      );
+    });
+
+    document.getElementById("copy-ticket-btn").addEventListener("click", async () => {
+      const text =
+        "Elivaas · Igatpuri Order:\n" +
+        (state.plate.length
+          ? state.plate.map((p) => `• ${p.name}${p.variant ? ` (${p.variant})` : ""} [${p.diet}]`).join("\n")
+          : "(Empty plate)");
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("Ticket copied for your server!");
+      } catch {
+        showToast("Ready to show your server!");
+      }
+    });
+
+    document.getElementById("close-finale-btn").addEventListener("click", () => {
+      document.getElementById("finale-overlay").classList.remove("visible");
+      state.plate = [];
+      showHub();
+    });
+
+    // Navigation & Sound Toggle
+    backHubBtn.addEventListener("click", () => {
+      SFX.boing();
+      showHub();
+    });
+
+    document.getElementById("home-btn").addEventListener("click", () => {
+      SFX.boing();
+      showHub();
+    });
+
+    document.getElementById("sound-toggle").addEventListener("click", (e) => {
+      soundEnabled = !soundEnabled;
+      e.currentTarget.textContent = soundEnabled ? "🔊 Sound: ON" : "🔇 Sound: OFF";
+      e.currentTarget.classList.toggle("active", soundEnabled);
+      e.currentTarget.setAttribute("aria-pressed", String(soundEnabled));
+    });
+
+    // Kick off Intro!
+    launchIntro();
+  </script>
+</body>
+</html>
