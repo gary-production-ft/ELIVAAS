@@ -64,6 +64,13 @@ export default function Menu3DSection({
   const [toast, setToast] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const [inspectedItem, setInspectedItem] = useState(null);
+  const [winWidth, setWinWidth] = useState(() => (typeof window !== "undefined" ? window.innerWidth : 1200));
+
+  useEffect(() => {
+    const onResize = () => setWinWidth(window.innerWidth);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   const reducedMotion = useMemo(
     () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
@@ -183,8 +190,7 @@ export default function Menu3DSection({
 
   const count = visibleItems.length;
   const scrollPos = currentScrollRef.current;
-  const isMobile = typeof window !== "undefined" && window.innerWidth < 640;
-  const cardSpacing = isMobile ? 255 : 335;
+  const cardSpacing = winWidth < 480 ? 236 : winWidth < 780 ? 265 : 335;
   const activeItem = visibleItems[activeIndex] || null;
   const breakfastCount = plate.filter((p) => p.section === "breakfast").length;
 

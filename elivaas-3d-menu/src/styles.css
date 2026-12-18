@@ -239,7 +239,8 @@ input {
 
 .arch-metrics {
   display: flex;
-  gap: 48px;
+  flex-wrap: wrap;
+  gap: 24px 48px;
   margin-top: 32px;
   padding-top: 24px;
   border-top: 1px solid var(--hairline);
@@ -890,6 +891,20 @@ input {
 }
 
 @media (max-width: 780px) {
+  .arch-nav {
+    padding: 12px 16px;
+  }
+  .arch-logo {
+    font-size: 18px;
+  }
+  .menu-3d-module {
+    height: auto;
+    min-height: 100svh;
+  }
+  .stage-3d {
+    min-height: 340px;
+    padding: 12px 0;
+  }
   .header-row {
     flex-wrap: wrap;
   }
@@ -898,7 +913,48 @@ input {
     width: 100%;
     justify-content: space-between;
   }
+  .tab-pill {
+    flex: 1;
+    padding: 0 10px;
+    font-size: 11.5px;
+    text-align: center;
+  }
+  .filter-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .right-filters {
+    width: 100%;
+    justify-content: space-between;
+  }
   .search-input {
-    width: 115px;
+    flex: 1;
+    min-width: 0;
+    width: auto;
+  }
+  .orbit-world {
+    width: 220px;
+    height: 292px;
+    aspect-ratio: auto;
+  }
+  .card-content {
+    padding: 12px 14px;
+  }
+  .card-dish-name {
+    font-size: 18px;
+  }
+  .card-dish-desc {
+    -webkit-line-clamp: 1;
+    font-size: 11.5px;
+  }
+  .detail-footer {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+    padding: 14px 16px 20px;
+  }
+  .detail-controls {
+    justify-content: center;
   }
 }
